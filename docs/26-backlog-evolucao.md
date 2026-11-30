@@ -24,4 +24,4 @@ Autorização para revisão/consolidação não autoriza desenvolvimento nem adi
 | D-F07 | Definido | Individualização dos RF001–009 confirmada pelo idealizador; preservar os 76 IDs e rastreabilidade ao bloco original. |
 Ajustes de segurança ou lacunas essenciais são correções de especificação, não expansão indiscriminada. Entrevista E01 com idealizador como usuário concluída (doc/25); nenhuma implementação, teste técnico ou chamada faturável realizada.
 ## Próximo marco
-E01 concluída e evidências registradas sem expansão de RF. Submeter baseline funcional v1.0 à aprovação; avançar UX/UI e PoC mockada. Entrevista com outro profissional permanece pendente e pode ocorrer em paralelo à UX. Validação técnica/econômica e arquitetura real são etapas posteriores; não iniciar desenvolvimento nesta consolidação. 
+E01 concluída e evidências registradas sem expansão de RF. Baseline funcional v1.0 aprovada em 30/11/2026 (doc/27); avançar UX/UI e posteriormente PoC mockada. Entrevista com outro profissional permanece pendente e pode ocorrer em paralelo à UX. Validação técnica/econômica e arquitetura real são etapas posteriores; não iniciar desenvolvimento nesta consolidação. 
