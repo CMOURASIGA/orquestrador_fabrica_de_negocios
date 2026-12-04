@@ -30,7 +30,7 @@ Transformar ideias, oportunidades, problemas e necessidades em entregáveis úte
 - [Workspace colaborativo, entregáveis e autonomia](docs/15-especificacao-funcional-workspace.md)
 - [Auditoria da especificação funcional e roteiro para revisão independente (25/11/2026)](docs/16-auditoria-especificacao-funcional.md)
 
-**Situação da etapa 02:** encerrada documentalmente em 30/11/2026, com aceite do idealizador. 76 RF preservados, sete direcionamentos definidos, auditoria interna, revisão externa e entrevista E01 registradas. [Baseline oficial v1.0 e termo de encerramento](docs/27-baseline-funcional-v1.0.md). Validação independente com outro usuário, critérios técnicos e homologação permanecem pendentes. Próxima etapa: UX/UI; PoC rápida mockada e MVP mockado operacional; validação técnica/econômica real separada.
+**Situação da etapa 02:** encerrada documentalmente em 30/11/2026, com aceite do idealizador. 76 RF preservados, sete direcionamentos definidos, auditoria interna, revisão externa e entrevista E01 registradas. [Baseline oficial v1.0 e termo de encerramento](docs/27-baseline-funcional-v1.0.md). Validação independente com outro usuário, critérios técnicos e homologação permanecem pendentes. UX/UI encerrada em 04/12/2026 no escopo simulado; PoC rápida mockada e MVP mockado operacional; validação técnica/econômica real separada.
 
 - [17 matriz requisitos funcionais](docs/17-matriz-requisitos-funcionais.md)
 - [18 delimitacao poc mvp](docs/18-delimitacao-poc-mvp.md)
@@ -42,6 +42,9 @@ Transformar ideias, oportunidades, problemas e necessidades em entregáveis úte
 - [24 rastreabilidade aceite](docs/24-rastreabilidade-aceite.md)
 - [25 validacao com usuarios](docs/25-validacao-com-usuarios.md)
 - [26 backlog evolucao](docs/26-backlog-evolucao.md)
+
+## Etapa 03 – UX/UI v1.0 aprovada
+[Baseline UX v1.0 e HOM-FDN-UX-010](docs/28-baseline-ux-v1.0.md): 10/10 casos aprovados pelo idealizador em 04/12/2026. Aceite da experiência simulada; validação definitiva em operação real permanece pendente. Próximo marco: Etapa 04, PoC mockada conforme doc/18.
 
 ## Estado do trabalho
 | Pilar | Estado |
