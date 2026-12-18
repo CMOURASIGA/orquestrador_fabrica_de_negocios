@@ -1,0 +1,35 @@
+name: Extract FDN
+"on":
+  push:
+    branches: [main]
+    paths: ['fdn-online.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract app to repository root
+        run: |
+          set -euo pipefail
+          test -f fdn-online.zip
+          rm -rf /tmp/fdn && mkdir -p /tmp/fdn
+          unzip -o fdn-online.zip -d /tmp/fdn
+          src=/tmp/fdn
+          if [ ! -f "$src/index.html" ]; then
+            inner=$(find /tmp/fdn -maxdepth 3 -name index.html -not -path '*/__MACOSX/*' | head -n 1)
+            test -n "$inner"
+            src=$(dirname "$inner")
+          fi
+          rm -rf "$src/.github" "$src/__MACOSX"
+          cp -a "$src"/. ./
+          rm -f fdn-online.zip
+          test -f index.html
+          ls -la
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'feat: publica app estatico da Fabrica de Negocios'
+          git push origin HEAD:main
