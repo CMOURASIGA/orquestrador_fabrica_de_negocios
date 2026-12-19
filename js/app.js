@@ -8,7 +8,7 @@
   var LS_KEY = 'fdn-online-v1';
   var apiKey = ''; // só em memória: nunca salva, nunca hardcoded
 
-  var DEFAULT_BRAND = { name: 'Fábrica de Negócios', sub: 'Consult Services Tecnologia', logo: '', c1: '#032953', c2: '#5B90C6', c3: '#7CA9D3' };
+  var DEFAULT_BRAND = { name: 'Fábrica de Negócios', sub: 'Consult Services Tecnologia', logo: 'logo-consult.png', c1: '#032953', c2: '#5B90C6', c3: '#7CA9D3' };
   var state = load() || { clients: [], projects: [], conversations: [], brand: Object.assign({}, DEFAULT_BRAND), model: 'gpt-6.1-terra', usage: [], seeded: false };
   var view = { name: 'orchestrator' }; // orchestrator|home|clients|projects|project|newproject|agents|settings
   var orch = { convId: null, mode: null, flow: null };
@@ -131,7 +131,7 @@
     var html = '<div class="layout"><aside class="sidebar"><div class="brandbox">' +
       (b.logo ? '<img src="' + b.logo + '" alt="">' : '') +
       '<div><div class="bname">' + esc(b.name) + '</div><div class="bsub">' + esc(b.sub) + '</div></div></div>' +
-      '<nav class="nav">' + navBtn('orchestrator', 'Orquestrador') + navBtn('home', 'Início') + navBtn('clients', 'Clientes') + navBtn('projects', 'Projetos') + navBtn('agents', 'Agentes') + navBtn('settings', 'Configurações') + '</nav>' +
+      '<nav class="nav"><div class="navsec">Comece aqui</div>' + navBtn('orchestrator', '💬 Orquestrador') + '<div class="navsec">Rotinas</div>' + navBtn('home', 'Início') + navBtn('clients', 'Clientes') + navBtn('projects', 'Projetos') + navBtn('agents', 'Agentes') + '<div class="navsec">Sistema</div>' + navBtn('settings', 'Configurações') + '</nav>' +
       '<div class="credit">Produto Consult Services Tecnologia</div></aside><main class="main" id="main"></main></div>';
     app.innerHTML = html;
     app.querySelectorAll('[data-nav]').forEach(function (el) { el.onclick = function () { view = { name: el.dataset.nav }; render(); }; });
@@ -272,7 +272,7 @@
       main.querySelector('#list').innerHTML = list.length ? list.map(function (c) {
         var ps = state.projects.filter(function (p) { return p.clientId === c.id; });
         var pend = ps.some(function (p) { return pendingStage(p); });
-        return '<div class="card pcard"><div class="seals">' + (pend ? '<span class="chip warn">Aceite pendente</span>' : '<span class="chip ok">Em dia</span>') + '<span class="chip">' + ps.length + ' projeto(s)</span></div>' +
+        return '<div class="card pcard agentcard"><div class="agenthead"><div class="avatar">' + esc(s.agent.charAt(0)) + '</div><div class="seals">' + (pend ? '<span class="chip warn">Aceite pendente</span>' : '<span class="chip ok">Em dia</span>') + '<span class="chip">' + ps.length + ' projeto(s)</span></div>' +
           '<h3>' + esc(c.name) + '</h3><div class="muted small">' + esc(c.segment || 'Segmento não informado') + '<br>Desde ' + fmtDate(c.createdAt) + ' · origem: ' + esc(c.source || 'orquestrador') + '</div>' +
           '<div class="foot"><span class="chip brand">' + esc(c.name.split(' ')[0].toUpperCase().slice(0, 4)) + '</span>' +
           (ps.length ? '<button class="btn secondary" data-open="' + ps[0].id + '">Abrir projeto</button>' : '') + '</div></div>';
@@ -286,7 +286,7 @@
   function projectCard(p) {
     var cli = clientById(p.clientId), s = pendingStage(p), done = acceptedCount(p), total = scopeCount(p);
     var pct = total ? Math.round(done / total * 100) : 0;
-    return '<div class="card pcard"><div class="seals">' +
+    return '<div class="card pcard agentcard"><div class="agenthead"><div class="avatar">' + esc(s.agent.charAt(0)) + '</div><div class="seals">' +
       (s ? '<span class="chip warn">Etapa ' + s.n + ' aguarda aceite</span>' : '<span class="chip ok">Em andamento</span>') +
       '<span class="chip">' + (p.kind === 'etapa' ? 'Etapa única' : 'Fábrica completa') + '</span>' +
       '<span class="chip">Prioridade ' + esc(p.priority) + '</span></div>' +
@@ -449,7 +449,7 @@
     var docs = p.stages.filter(function (s) { return s.doc; });
     body.innerHTML = docs.length ? '<div class="grid cards">' + docs.map(function (s) {
       var st = C.stageByN(s.n);
-      return '<div class="card pcard"><div class="seals">' + stateChip(s.state) + '<span class="chip">v' + s.doc.version + '</span></div><h3>Etapa ' + s.n + ' · ' + esc(st.deliverable) + '</h3>' +
+      return '<div class="card pcard agentcard"><div class="agenthead"><div class="avatar">' + esc(s.agent.charAt(0)) + '</div><div class="seals">' + stateChip(s.state) + '<span class="chip">v' + s.doc.version + '</span></div><h3>Etapa ' + s.n + ' · ' + esc(st.deliverable) + '</h3>' +
         '<div class="muted small">' + esc(st.agent) + ' · ' + fmtDate(s.doc.createdAt) + ' · JEV: ' + s.doc.jev.atencao + ' ponto(s) de atenção</div>' +
         '<div class="foot"><button class="btn secondary" data-go="' + s.n + '">Abrir</button><button class="btn secondary" data-exp="' + s.n + '">Exportar .md</button></div></div>';
     }).join('') + '</div>' : '<p class="muted">Nenhum entregável ainda. Execute uma etapa para gerar a primeira entrega.</p>';
@@ -488,7 +488,7 @@
   function vAgents(main) {
     main.innerHTML = '<h1>Agentes</h1><p class="muted">Um especialista nomeado por etapa. Todos passam pela validação JEV e pelo seu aceite.</p>' +
       '<div class="grid cards">' + C.STAGES.map(function (s) {
-        return '<div class="card pcard"><div class="seals"><span class="chip brand">Etapa ' + s.n + '</span></div><h3>' + esc(s.agent) + '</h3>' +
+        return '<div class="card pcard agentcard"><div class="agenthead"><div class="avatar">' + esc(s.agent.charAt(0)) + '</div><div class="seals"><span class="chip brand">Etapa ' + s.n + '</span></div><h3>' + esc(s.agent) + '</h3>' +
           '<div class="muted small"><b>' + esc(s.role) + '</b><br>' + esc(s.title) + '<br>Entrega: ' + esc(s.deliverable) + '</div>' +
           '<div class="foot"><span class="small muted">' + s.criteria.length + ' critérios JEV</span><button class="btn secondary" data-run="' + s.n + '">Rodar só esta etapa</button></div></div>';
       }).join('') + '</div>';
@@ -541,7 +541,7 @@
       '<div class="toolbar"><button class="btn" id="saveKey">Usar nesta sessão</button><span class="chip ' + (apiKey ? 'ok' : 'warn') + '">' + (apiKey ? 'Chave ativa na sessão' : 'Sem chave') + '</span></div></div>' +
       '<div class="card"><h2>Uso de IA · últimos 7 dias</h2>' + usageChart() + '</div>' +
       '<div class="card"><h2>Whitelabel — marca da sua empresa</h2><p class="small muted">Envie a logo da empresa que usa o sistema: as cores são extraídas dela e o frontend inteiro assume a marca. A Consult fica só no crédito pequeno no canto inferior.</p>' +
-      '<label>Nome exibido</label><input id="bname" value="' + esc(b.name) + '">' +
+      '<div class="brandpreview">' + (b.logo ? '<img src="' + b.logo + '" alt="Logo da empresa">' : '') + '<div><b>' + esc(b.name) + '</b><div class="small muted">' + esc(b.sub) + '</div><div class="swatches"><i style="background:' + b.c1 + '"></i><i style="background:' + b.c2 + '"></i><i style="background:' + b.c3 + '"></i></div></div></div>' + '<label>Nome exibido</label><input id="bname" value="' + esc(b.name) + '">' +
       '<label>Logo (PNG/JPG/WebP, até ~350 KB)</label><input type="file" id="blogo" accept="image/png,image/jpeg,image/webp">' +
       '<label>Cor principal</label><input type="color" id="c1" value="' + b.c1 + '">' +
       '<label>Cor secundária</label><input type="color" id="c2" value="' + b.c2 + '">' +
