@@ -8,7 +8,7 @@
 body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
 a{color:var(--brand)} button{font:inherit;cursor:pointer}
 .layout{display:flex;min-height:100vh}
-.sidebar{width:232px;flex:0 0 232px;background:var(--brand);color:#fff;display:flex;flex-direction:column;padding:18px 14px;position:sticky;top:0;height:100vh}
+.sidebar{width:238px;flex:0 0 238px;background:var(--brand);color:#fff;display:flex;flex-direction:column;padding:18px 14px;position:sticky;top:0;height:100vh}
 .brandbox{display:flex;gap:10px;align-items:center;margin-bottom:22px}
 .brandbox img{max-width:44px;max-height:44px;border-radius:8px;background:#fff;padding:3px}
 .brandbox .bname{font-weight:700;line-height:1.15}.brandbox .bsub{font-size:11px;opacity:.75;letter-spacing:.06em;text-transform:uppercase}
@@ -86,3 +86,18 @@ svg.flow{width:100%;height:auto;background:#fff;border:1px solid var(--border);b
 .brandpreview img{max-width:64px;max-height:64px;background:#fff;border-radius:10px;padding:4px}
 .brandpreview .muted{color:#dce8f4}
 .swatches{display:flex;gap:6px;margin-top:8px}.swatches i{width:26px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,.5)}
+
+.brandbox{flex-direction:column;align-items:stretch;gap:8px;border-bottom:1px solid rgba(255,255,255,.25);padding-bottom:16px}
+.logocard{background:#fff;border-radius:10px;padding:8px 12px;min-height:56px;display:flex;align-items:center}
+.logocard img{width:100%;max-width:180px;max-height:46px;object-fit:contain}
+.monogram{font-weight:800;color:var(--brand);font-size:22px}
+.brandbox .bname{font-size:16.5px}.brandbox .bsub{font-size:12.5px;text-transform:none;letter-spacing:0;opacity:.85}
+.nav button{display:flex;justify-content:space-between;align-items:center;min-height:42px}
+.nav button.active{background:var(--brand2);color:#fff}
+.count{background:rgba(255,255,255,.22);border-radius:999px;padding:1px 8px;font-size:12px}
+.nav button.active .count{background:rgba(255,255,255,.3)}
+.agentgrid{grid-template-columns:repeat(auto-fill,minmax(315px,1fr))}
+.agenthead{justify-content:flex-start;gap:12px}.agentid{flex:1}.agentid h3{margin:0}
+.avatar{border:2px solid var(--brand3)}
+.delivers{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 13px;font-size:13.5px}
+.delivers span{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
