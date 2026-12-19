@@ -8,7 +8,7 @@
   var LS_KEY = 'fdn-online-v1';
   var apiKey = ''; // só em memória: nunca salva, nunca hardcoded
 
-  var DEFAULT_BRAND = { name: 'Fábrica de Negócios', sub: 'Consult Services Tecnologia', logo: 'logo-consult.png', c1: '#032953', c2: '#5B90C6', c3: '#7CA9D3' };
+  var DEFAULT_BRAND = { name: 'Consult Services Tecnologia', sub: 'Fábrica de Negócios', logo: 'logo-consult.png', c1: '#032953', c2: '#5B90C6', c3: '#7CA9D3' };
   var state = load() || { clients: [], projects: [], conversations: [], brand: Object.assign({}, DEFAULT_BRAND), model: 'gpt-6.1-terra', usage: [], seeded: false };
   var view = { name: 'orchestrator' }; // orchestrator|home|clients|projects|project|newproject|agents|settings
   var orch = { convId: null, mode: null, flow: null };
@@ -125,13 +125,18 @@
     document.title = b.name + ' — Fábrica de Negócios';
   }
   function navBtn(name, label) { return '<button data-nav="' + name + '" class="' + (view.name === name || (name === 'projects' && view.name === 'project') ? 'active' : '') + '"><span>' + label + '</span></button>'; }
+  function navHtml() {
+    var pend = state.projects.filter(function (p) { return pendingStage(p); }).length;
+    function item(name, label, count) { return '<button data-nav="' + name + '" class="' + (view.name === name || (name === 'projects' && view.name === 'project') ? 'active' : '') + '"><span>' + label + '</span>' + (count !== null ? '<span class="count">' + count + '</span>' : '') + '</button>'; }
+    return '<nav class="nav"><div class="navsec">Tela principal</div>' + item('orchestrator', '💬 Orquestrador', null) + '<div class="navsec">Consulta e controle</div>' + item('home', 'Início · alertas', pend) + item('clients', 'Clientes', state.clients.length) + item('projects', 'Projetos', state.projects.length) + item('agents', 'Agentes', 12) + item('settings', 'Configurações', null) + '</nav>';
+  }
   function render() {
     applyBrand();
     var b = state.brand;
     var html = '<div class="layout"><aside class="sidebar"><div class="brandbox">' +
-      (b.logo ? '<img src="' + b.logo + '" alt="">' : '') +
-      '<div><div class="bname">' + esc(b.name) + '</div><div class="bsub">' + esc(b.sub) + '</div></div></div>' +
-      '<nav class="nav"><div class="navsec">Comece aqui</div>' + navBtn('orchestrator', '💬 Orquestrador') + '<div class="navsec">Rotinas</div>' + navBtn('home', 'Início') + navBtn('clients', 'Clientes') + navBtn('projects', 'Projetos') + navBtn('agents', 'Agentes') + '<div class="navsec">Sistema</div>' + navBtn('settings', 'Configurações') + '</nav>' +
+      '<div class="logocard">' + (b.logo ? '<img src="' + b.logo + '" alt="Logo da empresa">' : '<span class="monogram">' + esc(b.name.slice(0,2).toUpperCase()) + '</span>') + '</div>' +
+      '<div class="bname">' + esc(b.name) + '</div><div class="bsub"><b>Fábrica de Negócios</b> · consultoria assistida por IA</div></div>' +
+      navHtml() +
       '<div class="credit">Produto Consult Services Tecnologia</div></aside><main class="main" id="main"></main></div>';
     app.innerHTML = html;
     app.querySelectorAll('[data-nav]').forEach(function (el) { el.onclick = function () { view = { name: el.dataset.nav }; render(); }; });
@@ -486,12 +491,15 @@
 
   /* ---------- Agentes ---------- */
   function vAgents(main) {
-    main.innerHTML = '<h1>Agentes</h1><p class="muted">Um especialista nomeado por etapa. Todos passam pela validação JEV e pelo seu aceite.</p>' +
-      '<div class="grid cards">' + C.STAGES.map(function (s) {
-        return '<div class="card pcard agentcard"><div class="agenthead"><div class="avatar">' + esc(s.agent.charAt(0)) + '</div><div class="seals"><span class="chip brand">Etapa ' + s.n + '</span></div><h3>' + esc(s.agent) + '</h3>' +
-          '<div class="muted small"><b>' + esc(s.role) + '</b><br>' + esc(s.title) + '<br>Entrega: ' + esc(s.deliverable) + '</div>' +
-          '<div class="foot"><span class="small muted">' + s.criteria.length + ' critérios JEV</span><button class="btn secondary" data-run="' + s.n + '">Rodar só esta etapa</button></div></div>';
-      }).join('') + '</div>';
+    main.innerHTML = '<h1>Agentes da Fábrica</h1><p class="muted">Um agente nomeado por etapa, com entregável próprio. Todos passam pela validação JEV e pelo seu aceite.</p>' +
+      '<div class="alert ok"><b>Orquestrador</b> coordena a fábrica inteira: recebe o cliente novo, monta o plano, aciona cada agente na ordem certa e traz as entregas para o seu aceite. <button class="btn" id="talkOrch">Falar com o orquestrador</button></div>' +
+      '<div class="grid cards agentgrid">' + C.STAGES.map(function (s) {
+        return '<div class="card pcard agentcard"><div class="agenthead"><div class="avatar">' + esc(s.agent.charAt(0)) + '</div><div class="agentid"><h3>' + esc(s.agent) + '</h3><div class="muted small">Etapa ' + s.n + ' · especialista</div></div><span class="chip brand">Etapa ' + s.n + ' de 12</span></div>' +
+          '<div><b>' + esc(s.title) + '</b><div class="muted small">' + esc(s.role) + '</div></div>' +
+          '<div class="delivers"><span>Entrega</span>' + esc(s.deliverable) + '</div>' +
+          '<div class="foot"><span class="small muted">' + s.criteria.length + ' critérios JEV</span><button class="btn" data-run="' + s.n + '">Rodar só esta etapa</button></div></div>';
+      }).join('') + '</div><p class="small muted">Rodar um agente sozinho é a etapa única: conversa isolada, validação JEV e aceite humano, sem abrir o projeto todo.</p>';
+    main.querySelector('#talkOrch').onclick = function () { view = { name: 'orchestrator' }; render(); };
     main.querySelectorAll('[data-run]').forEach(function (el) { el.onclick = function () { view = { name: 'orchestrator' }; render(); quick('etapa', document.getElementById('main')); }; });
   }
 
