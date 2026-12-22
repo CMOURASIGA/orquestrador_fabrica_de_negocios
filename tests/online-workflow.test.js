@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),C=require('../js/core.js');
+let saved='',calls=[],alerts=[];
+const ctx={window:{FDNCore:C},document:{getElementById:()=>({})},localStorage:{getItem:()=>null,setItem:(k,v)=>{assert.equal(k,'fdn-online-v1');saved=v}},alert:m=>alerts.push(m),confirm:()=>true,prompt:()=> 'Validação humana registrada',console};
+const source=fs.readFileSync(require.resolve('../js/app.js'),'utf8').replace(/  seed\(\);\s*render\(\);\s*\}\)\(\);/,`  render=()=>{};apiKey='TEST-KEY';aiAuthorized=true;
+  globalThis.T={state,view,newProject,runStage,runJev,saveVersion,pStage,setAI:fn=>{aiCall=fn}};
+})();`);
+vm.runInNewContext(source,ctx);const T=ctx.T;
+(async()=>{
+ const p=T.newProject('cli','Fictício','Diagnóstico e governança','fabrica');T.state.projects.push(p);
+ assert.equal(p.workflowVersion,2);assert.equal(T.pStage(p,7).key,'governance');
+ const legacy={stages:[],workflowVersion:undefined};assert.equal(T.pStage(legacy,5).key,'governance');
+ const graph=C.compileActivities('Proposta','TO BE',[{name:'Registrar',role:'Atendimento',evidence:'Proposta'}]);
+ p.processes['TO BE']={graph,validated:false};p.stages.slice(0,6).forEach(s=>s.state='aceita');
+ const slot=p.stages[6];const rows=C.governanceNodes(graph).map(n=>({id:n.id,R:'Atendimento',A:'A definir',C:[],I:[],controle:'Validar atendimento',responsavel_controle:'Atendimento',evidencia_esperada:'Registro',criterio:'A definir',escalonamento:'A definir'}));
+ T.setAI(async(...args)=>{calls.push(args);return{linhas:rows}});
+ await T.runStage(p,7);assert.equal(slot.state,'entregue');assert.equal(slot.doc.version,1);assert.equal(slot.doc.jev,null);assert(C.governanceReady(p,slot));assert(!saved.includes('TEST-KEY'));
+ T.setAI(async()=>{throw Error('Falha simulada');});await T.runJev(p,slot,T.pStage(p,7));assert.equal(slot.doc.jev,null);
+ T.setAI(async()=>({criterios:T.pStage(p,7).criteria.map(c=>({criterio:c,estado:'atendido',detalhe:'Evidência simulada'})),parecer:'Favorável'}));
+ await T.runJev(p,slot,T.pStage(p,7));assert.equal(slot.doc.jev.atencao,0);assert.equal(slot.state,'entregue');
+ slot.state='aceita';slot.doc.approval={note:'Aceite humano'};
+ await T.runJev(p,slot,T.pStage(p,7));assert(slot.doc.jev.auditAfterAcceptance);assert.equal(slot.doc.approval.note,'Aceite humano');assert.equal(slot.doc.reviewHistory.length,1);
+ await T.runStage(p,8);assert.equal(p.stages[7].state,'entregue');assert(!p.processes['TO BE'].validated);assert.equal(p.stages[7].doc.sourceGraph,C.graphSignature(graph));assert(!saved.includes('TEST-KEY'));
+ console.log('PASS: fluxo online simulado, matriz e JEV separados, auditoria preserva aceite, validação manual, LocalStorage sem chave.');
+})().catch(e=>{console.error(e);process.exitCode=1});
