@@ -62,3 +62,32 @@ no pacote-fonte, 1 por playwright ausente, 2 divergências teste×código).
 - Chave de IA no navegador da sessão: adequada à validação na própria
   máquina; produção multiusuário exige backend intermediando as chamadas.
 - Repositório público: nunca commitar dados reais, chaves ou o banco local.
+
+## Atualização 2.0.25 online
+
+A persistência continua em `localStorage` (`fdn-online-v1`). Não é criado
+banco externo e nenhum dado do ambiente local é publicado. Os projetos
+anteriores mantêm a sequência original de etapas para preservar a
+rastreabilidade; **novos projetos** seguem a ordem de 12 etapas da edição local,
+com AS IS na etapa 2, validação humana na 3, TO BE na 6, governança na 7 e
+validação humana do TO BE na 8.
+
+- Orquestrador com conversa independente por agente, seletor pesquisável e
+  conversas recentes.
+- Etapas em cards, entregável em largura integral e decisão/qualidade em drawer.
+- Matriz RACI, controles e decisões vinculados ao TO BE, edição, histórico e CSV.
+- JEV explícito para a versão vigente, auditoria após aprovação e aceite humano
+  com justificativa; falha de IA não gera parecer JEV fictício.
+- AS IS/TO BE, comparação, zoom, navegação por arraste e exportação BPMN/JSON.
+- Tema claro/escuro, menu recolhível, sessão de IA revogável, limite de consumo
+  estimado e importação/exportação de backup.
+
+O limite de consumo é estimado (US$ 1/M entrada e US$ 5/M saída), não é saldo
+do provedor nem limite garantido de cobrança. A chave fica somente na memória
+da página. O navegador envia dados diretamente ao provedor após autorização
+da sessão; não use informações sensíveis nesse piloto.
+
+A versão online é uma implementação web das funcionalidades validadas,
+não um transplante do servidor Python/SQLite. Não inclui a infraestrutura do
+servidor local, fila persistente de execução ou o mesmo motor de rúbricas;
+a homologação visual e a inferência real online permanecem necessárias.

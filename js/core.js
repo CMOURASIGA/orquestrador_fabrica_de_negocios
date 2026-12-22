@@ -25,6 +25,53 @@
     { n: 12, key: 'report', agent: 'Laura', role: 'Status Report / Entrega final', title: 'Entrega final e acompanhamento', deliverable: 'Relatório de entrega e status', scope: 'Comunicar situação, entregas aprovadas e avanços confirmados; nenhum aceite presumido.', sections: ['Situação do projeto', 'Entregas aprovadas', 'Pendências e próximos passos'], criteria: ['Só avanços confirmados', 'Pendências claras', 'Próximos passos com responsável'] }
   ];
 
+  // Existing projects keep their original numbered contracts; new projects use the validated local order.
+  var LEGACY_STAGES = STAGES;
+  function modern(n, old, changes) { return Object.assign({}, LEGACY_STAGES[old - 1], { n: n }, changes || {}); }
+  STAGES = [
+    modern(1,1),
+    modern(2,3,{agent:'Caio',title:'Mapeamento do processo atual',deliverable:'Mapa AS IS textual e visual'}),
+    modern(3,2,{agent:'Validação humana',role:'Validação humana',title:'Preparação visual e validação humana do AS IS',manual:'AS IS'}),
+    modern(4,4,{agent:'Diana',title:'Diagnóstico causal e oportunidades'}),
+    modern(5,8,{agent:'Eduardo',title:'Indicadores e necessidades de dados'}),
+    modern(6,6,{agent:'Fernanda',deliverable:'Proposta de mapa TO BE textual e visual'}),
+    modern(7,5,{agent:'Gabriel',title:'Responsabilidades e controles',criteria:['Fidelidade às fontes','Separação entre fatos e hipóteses','Coerência de responsabilidades','Adequação dos controles']}),
+    modern(8,2,{agent:'Validação humana',role:'Validação humana',title:'Preparação visual e validação humana do TO BE',manual:'TO BE'}),
+    modern(9,7,{agent:'Igor',title:'Requisitos, sistemas e recursos'}),
+    modern(10,9,{agent:'Júlia',title:'Alternativas, recomendações e viabilidade'}),
+    modern(11,11,{agent:'Gerente de Projetos'}),
+    modern(12,10,{agent:'Laura',title:'Entrega final e apresentação executiva'})
+  ];
+  function projectStage(p,n) { return (p && p.workflowVersion === 2 ? STAGES : LEGACY_STAGES).find(s=>s.n===n); }
+  function graphSignature(g) { return JSON.stringify(g); }
+  function governanceNodes(g) { return g.nodes.filter(n=>n.type==='task'||n.type==='decision'); }
+  function governanceRoles(g) { return Array.from(new Set(governanceNodes(g).map(n=>n.role).filter(Boolean).concat('A definir'))); }
+  function validateGovernance(g, matrix) {
+    var nodes=governanceNodes(g), roles=governanceRoles(g), errs=[];
+    if(!Array.isArray(matrix)) return ['Matriz ausente'];
+    var ids=new Set();
+    matrix.forEach(r=>{
+      if(!r || !nodes.some(n=>n.id===r.id) || ids.has(r.id)){errs.push('Nó inválido ou duplicado');return;}ids.add(r.id);
+      if(!roles.includes(r.R)||!roles.includes(r.A)||!roles.includes(r.responsavel_controle)) errs.push(r.id+': papel fora do TO BE');
+      if(!Array.isArray(r.C)||!Array.isArray(r.I)||[...(r.C||[]),...(r.I||[])].some(x=>!roles.includes(x)||x==='A definir'||x===r.R||x===r.A)||new Set([...(r.C||[]),...(r.I||[])]).size!==(r.C||[]).length+(r.I||[]).length)errs.push(r.id+': conflito C/I');
+      ['controle','evidencia_esperada','criterio','escalonamento'].forEach(k=>{if(typeof r[k]!=='string'||!r[k].trim())errs.push(r.id+': '+k+' ausente');});
+    });
+    if(ids.size!==nodes.length)errs.push('Cobertura incompleta do TO BE');return errs;
+  }
+  function governanceRows(g,m,kind) {
+    var ns=new Map(governanceNodes(g).map(n=>[n.id,n])), roles=governanceRoles(g);
+    var label=r=>ns.get(r.id).name+' ('+r.id+')';
+    if(kind==='raci')return {head:['Atividade / decisão',...roles],rows:m.map(r=>[label(r),...roles.map(x=>[['R',x===r.R],['A',x===r.A],['C',r.C.includes(x)],['I',r.I.includes(x)]].filter(z=>z[1]).map(z=>z[0]).join('/'))])};
+    if(kind==='controls')return {head:['Atividade / decisão','Controle proposto','Responsável','Evidência esperada'],rows:m.map(r=>[label(r),r.controle,r.responsavel_controle,r.evidencia_esperada])};
+    return {head:['Decisão','Alçada proposta','Critério a validar','Saídas do TO BE','Escalonamento'],rows:m.filter(r=>ns.get(r.id).type==='decision').map(r=>[label(r),r.A,r.criterio,g.edges.filter(e=>e.from===r.id).map(e=>(e.label||'Continuidade')+' → '+e.to).join('; '),r.escalonamento])};
+  }
+  function governanceMarkdown(g,m) {
+    var sections=[['Responsabilidades (RACI)','raci'],['Controles','controls'],['Decisões e alçadas','decisions']];
+    return '# Matriz proposta de responsabilidades e controles\n\nProposta para validação humana. A definir indica lacuna, não aprovação.\n\n'+sections.map(([title,kind])=>{var t=governanceRows(g,m,kind), clean=x=>String(x).replace(/\|/g,'\\|').replace(/\r?\n/g,' ');return '## '+title+'\n\n| '+t.head.map(clean).join(' | ')+' |\n| '+t.head.map(()=> '---').join(' | ')+' |\n'+t.rows.map(r=>'| '+r.map(clean).join(' | ')+' |').join('\n');}).join('\n\n')+'\n\n## Validações pendentes\nRevisar atribuições, controles, alçadas e exceções antes da validação final do TO BE.';
+  }
+  function governanceReady(p,slot) { var proc=p.processes['TO BE'];return !!(slot.doc&&slot.doc.matrix&&proc&&slot.doc.sourceGraph===graphSignature(proc.graph)&&!validateGovernance(proc.graph,slot.doc.matrix).length); }
+  function canApprove(p,slot,stage) { if(!slot.doc||slot.state!=='entregue'||slot.doc.checks.some(c=>c.state==='falha'))return false;if(stage.key==='governance'&&p.workflowVersion===2&&p.kind!=='etapa'&&!governanceReady(p,slot))return false;return true; }
+  function toCSV(t){return '\ufeff'+[t.head,...t.rows].map(r=>r.map(x=>{var v=String(x);if(/^[=+@-]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}).join(';')).join('\r\n');}
   function stageByN(n) { return STAGES.filter(function (s) { return s.n === n; })[0] || null; }
   function uid(p) { return (p || 'id') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function norm(s) { return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
@@ -135,7 +182,7 @@
     'Converse em português, direto e consultivo. Colete o essencial (empresa, dor, objetivo) sem interrogatório longo; quando tiver o mínimo, proponha criar cliente e projeto e confirme antes. ' +
     'Nunca afirme aceite, contratação ou resultado. Você organiza o trabalho e aciona especialistas; cada entrega passa por validação JEV e aceite humano.';
 
-  var api = { STAGES: STAGES, stageByN: stageByN, uid: uid, norm: norm, validateDocument: validateDocument, jevLocal: jevLocal, normalizeGraph: normalizeGraph, validateGraph: validateGraph, compileActivities: compileActivities, toBpmnXml: toBpmnXml, stagePrompt: stagePrompt, jevPrompt: jevPrompt, ORCHESTRATOR_PROMPT: ORCHESTRATOR_PROMPT };
+  var api = { STAGES: STAGES, LEGACY_STAGES, projectStage, governanceNodes, governanceRoles, validateGovernance, governanceRows, governanceMarkdown, governanceReady, graphSignature, canApprove, toCSV, stageByN: stageByN, uid: uid, norm: norm, validateDocument: validateDocument, jevLocal: jevLocal, normalizeGraph: normalizeGraph, validateGraph: validateGraph, compileActivities: compileActivities, toBpmnXml: toBpmnXml, stagePrompt: stagePrompt, jevPrompt: jevPrompt, ORCHESTRATOR_PROMPT: ORCHESTRATOR_PROMPT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FDNCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

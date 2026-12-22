@@ -5,7 +5,7 @@ let n = 0; const ok = (cond, msg) => { assert(cond, msg); n++; };
 // 12 etapas, agentes nomeados, critérios JEV
 ok(C.STAGES.length === 12, '12 etapas');
 ok(C.STAGES.every(s => s.agent && s.criteria.length >= 3 && s.sections.length >= 3), 'agente/critérios/seções');
-ok(C.stageByN(6).process === 'TO BE' && C.stageByN(3).process === 'AS IS', 'etapas de processo');
+ok(C.stageByN(6).process === 'TO BE' && C.stageByN(2).process === 'AS IS', 'etapas de processo');
 
 // AS IS compilado e válido
 const asis = C.compileActivities('AS IS Atendimento', 'AS IS', [
@@ -51,3 +51,23 @@ ok(/nunca afirme aceite/i.test(C.stagePrompt(C.stageByN(6))), 'prompt etapa 6');
 ok(/nunca aprove/i.test(C.jevPrompt(stage)), 'prompt JEV não aprova');
 
 console.log('OK — ' + n + ' verificações passaram');
+
+// Local-compatible order and backward compatible contracts.
+ok(C.stageByN(7).key==='governance' && C.stageByN(8).manual==='TO BE','governança depois do TO BE');
+ok(C.projectStage({},5).key==='governance' && C.projectStage({},3).process==='AS IS','legado não renumerado');
+ok(C.projectStage({workflowVersion:2},5).key==='metrics','novo planejamento');
+const roles=C.governanceRoles(tobe);
+const matrix=C.governanceNodes(tobe).map(n=>({id:n.id,R:n.role||'A definir',A:'A definir',C:[],I:[],controle:'Verificar execução',responsavel_controle:n.role||'A definir',evidencia_esperada:'Registro',criterio:'A definir',escalonamento:'A definir'}));
+ok(C.validateGovernance(tobe,matrix).length===0,'matriz válida');
+ok(C.validateGovernance(tobe,matrix.slice(1)).length>0,'não permite cobertura incompleta');
+ok(C.validateGovernance(tobe,[{...matrix[0],A:'Papel inventado'},...matrix.slice(1)]).length>0,'rejeita papéis não vinculados');
+ok(C.governanceRows(tobe,matrix,'raci').rows.length===matrix.length,'RACI estruturada');
+ok(C.governanceRows(tobe,matrix,'controls').rows.length===matrix.length,'controles estruturados');
+ok(C.governanceRows(tobe,matrix,'decisions').rows.length===1,'alçada com saídas');
+const gp={workflowVersion:2,kind:'fabrica',processes:{'TO BE':{graph:tobe}}};
+const slot={state:'entregue',doc:{matrix,sourceGraph:C.graphSignature(tobe),body:C.governanceMarkdown(tobe,matrix),checks:[]}};
+ok(C.governanceReady(gp,slot)&&C.canApprove(gp,slot,C.stageByN(7)),'aceite humano permitido quando matriz coerente');
+gp.processes['TO BE'].graph={...tobe,title:'Alterado'};
+ok(!C.governanceReady(gp,slot)&&!C.canApprove(gp,slot,C.stageByN(7)),'mudança de fonte bloqueia aceite');
+ok(C.toCSV({head:['A'],rows:[['=1+1']]}).includes(" '=1+1".trim()),'proteção de fórmula csv');
+console.log('OK total:',n);
