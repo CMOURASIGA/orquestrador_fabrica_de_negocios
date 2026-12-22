@@ -91,3 +91,29 @@ A versão online é uma implementação web das funcionalidades validadas,
 não um transplante do servidor Python/SQLite. Não inclui a infraestrutura do
 servidor local, fila persistente de execução ou o mesmo motor de rúbricas;
 a homologação visual e a inferência real online permanecem necessárias.
+
+## Candidato de paridade 2.0.25 (motor original)
+
+A página principal é gerada de `pilot.browser.html`, extraído da versão local
+2.0.25 candidato governança/interface, com a marca original e ajustes pontuais
+de transporte, administração de navegador e backup. Os módulos Python de
+negócio em `engine/` são os originais; `browser_runtime.py` adapta chamadas,
+execução, transporte e persistência. SQLite funciona em memória virtual no
+worker; a imagem consistente comprimida e o histórico de consumo são gravados
+em LocalStorage (`fdn-online-engine-v1`), sem banco externo. A versão anterior
+e seus dados (`fdn-online-v1`) permanecem disponíveis em `/legacy.html`.
+Não se promete conversão automática de aprovações da implementação antiga.
+
+Build: `node build.mjs` baixa o runtime Pyodide fixado em 0.27.7 e verifica
+SHA-256 antes de publicar todos os arquivos na mesma origem. Em desenvolvimento,
+`FDN_RUNTIME_CACHE` aponta para uma cópia desses arquivos verificados.
+A publicação precisa de headers COOP/COEP (ver vercel.json) e Web Locks para
+impedir gravações concorrentes. A chave API permanece somente na memória.
+O transporte externo é direto do navegador para OpenAI, condicionado à
+autorização e orçamento originais; não há proxy nem custo de IA automático.
+O cancelamento interrompe o worker e requer recarregar; não assegura que
+o provedor cancele a cobrança. Na falha da gravação, não se confirma a operação.
+O orçamento é estimado e a base local está limitada à quota do navegador.
+Administração é controle de interface do proprietário do navegador, não
+autenticação multiusuário. Exporte backups; não utilize dados sensíveis neste
+piloto. Teste: `FDN_RUNTIME_CACHE=... node tests/browser-engine.test.cjs`.

@@ -1,0 +1,22 @@
+import {mkdir,readFile,writeFile,cp,rm} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+const run=promisify(execFile);
+const version='0.27.7';
+const manifest=JSON.parse(await readFile('runtime/manifest.json','utf8'));
+await rm('dist',{recursive:true,force:true});
+await mkdir('dist/runtime/pyodide',{recursive:true});
+const assets=['engine','vendor','js','css','logo-consult.png','legacy.html','VERSION'];
+for(const p of assets)await cp(p,'dist/'+p,{recursive:true});
+for(const p of ['worker.js','bridge.js'])await cp('runtime/'+p,'dist/runtime/'+p);
+const logo=(await readFile('logo-consult.png')).toString('base64');
+const html=(await readFile('pilot.browser.html','utf8')).replace('__FDN_BRAND_DATA__','data:image/png;base64,'+logo);
+await writeFile('dist/index.html',html);
+await Promise.all(Object.entries(manifest).map(async ([name,hash])=>{
+  const dest='dist/runtime/pyodide/'+name;
+  if(process.env.FDN_RUNTIME_CACHE)await cp(process.env.FDN_RUNTIME_CACHE+'/'+name,dest);
+  else await run('curl',['-fLsS','--retry','2','--max-time','120','https://cdn.jsdelivr.net/pyodide/v'+version+'/full/'+name,'-o',dest]);
+  if(createHash('sha256').update(await readFile(dest)).digest('hex')!==hash)throw Error('Integridade inválida: '+name);
+}));
+console.log('FDN build: original UI, engine, pinned browser runtime verified.');
